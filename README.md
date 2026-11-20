@@ -161,11 +161,11 @@ verificare l'impronta del file: una DLL in uso non si sovrascrive e l'errore è 
   una Vega 10 rocBLAS del kit non funzionerebbe. Quelli per gfx906 sono v4 e v5.
 - Le macro di inoltro passano 9 argomenti interi: regge per tutte le API HIP attuali, ma non
   per una funzione che prenda `float`/`double` per valore.
-- Più stream non danno velocità: nelle nostre prove (21 coppie di stream, con e senza
-  `hipExtAnyOrderLaunch`) due kernel su stream diversi non si sono mai sovrapposti, 2,00x il tempo
-  di uno. L'ordine fra stream però **non è garantito**: la RNN multi-stream di MIOpen aveva una
-  corsa vera fra due stream senza eventi. Le dipendenze fra stream vanno dichiarate con gli
-  eventi, come su Linux.
+- Più stream non danno una velocità misurabile: nelle nostre prove (21 coppie di stream, con e
+  senza `hipExtAnyOrderLaunch`) due kernel su stream diversi hanno sempre impiegato 2,00x il tempo
+  di uno. Il driver però **può sovrapporre** lavoro di stream diversi: la RNN multi-stream di
+  MIOpen aveva una corsa vera fra due stream senza eventi, che spariva con `AMD_SERIALIZE_*`.
+  L'ordine fra stream va garantito con gli eventi, come su Linux.
 - La via «costruire la runtime HIP nuova per gfx906» è chiusa: lo strato PAL del driver
   Windows non elenca più alcuna GPU GFX9.
 - Lo shim carica la runtime del driver da `C:\Windows\System32\amdhip64.dll` (percorso
@@ -241,8 +241,8 @@ the driver graph APIs taking `HIP_MEMCPY3D`, and a few others listed in `docs/FU
 only); the driver rejects cooperative launches (719, also with code built with HIP 5.7), and the
 shim reports `cooperativeLaunch = 0` like the driver; the kit's rocBLAS kernels for gfx900 (Vega 10) are
 code object v6, which the Adrenalin driver does not load (`strumenti/code_object_tensile.py`); forwarders assume integer-only arguments; multiple
-streams give no speed-up (in our tests kernels on different streams never overlapped), but
-ordering across streams is not guaranteed, so cross-stream dependencies still need events; a native HIP runtime for gfx906 cannot be built
+streams give no measurable speed-up, but the driver can overlap work from different streams
+(MIOpen's multi-stream RNN had a real race), so cross-stream ordering must be enforced with events; a native HIP runtime for gfx906 cannot be built
 because the Windows PAL layer no longer lists GFX9 devices; the tools in `strumenti/` find
 the kit via `MARCONI_ROOT`.
 
