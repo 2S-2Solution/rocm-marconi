@@ -137,3 +137,8 @@ Tutto passa sulle due varianti.
 | `installa_ponte.ps1`, `ripristina_ponte.ps1` | installazione e ripristino |
 | `banco.py`, `prova_ponte.py`, `ripeti_gemm.py`, `ripetibilita.py`, `prova_resto.py` | prove |
 | `fascia.py` | misura che ha fissato il criterio (si lancia senza ponte) |
+
+## Licenza
+
+MIT, come il resto di rocm-marconi (2 Solution). Il ponte non contiene codice di rocBLAS: inoltra per nome le
+funzioni alla `rocblas.dll` originale, che resta un file separato con la sua licenza.
