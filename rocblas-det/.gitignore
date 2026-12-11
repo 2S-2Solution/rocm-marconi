@@ -1,0 +1,11 @@
+costruzione*/
+rilascio/
+ponte_conf.h
+splitk_co.h
+splitk_gfx906.co
+rocblas.def
+rocblas_ruota*.def
+__pycache__/
+*.obj
+*.exp
+*.lib
