@@ -23,12 +23,23 @@ Questo repository contiene i **sorgenti** del kit:
 | `tensile/` | strumenti della macchina di sviluppo per la libreria Tensile/rocBLAS gfx906 dell'HIP SDK: correzione degli indici e instradamento delle forme reali ai kernel più veloci misurati (`override/*.csv`). Il pacchetto delle Releases porta già la libreria corretta e **non li richiede** |
 | `strumenti/` | sei script Python: audit della libreria Tensile (`audit_coerenza.py`, `audit_ldl.py`), versione e modalità sramecc/xnack dei code object rispetto a ciò che il driver carica (`code_object_tensile.py`), instradamento delle forme (`instrada_shape.py`), misura delle soluzioni rocBLAS di una GEMM (`misura_soluzioni_gemm.py`), confronto degli export HIP fra versioni ROCm (`confronto_versioni_hip.py`) |
 | `docs/` | [LEGGIMI_v2.md](docs/LEGGIMI_v2.md) (stato e fatti verificati) e [FUNZIONI_473.md](docs/FUNZIONI_473.md) (stato di ogni export) |
+| `rocblas-det/` | ponte rocBLAS deterministico per gfx906 (vedi sotto e [LEGGIMI](rocblas-det/LEGGIMI.md)) |
 
 Il resto del kit è fatto di **binari di terzi** e non è nel git: rocBLAS 5.7 dell'HIP SDK
 con la libreria di kernel gfx906 corretta, hipRTC 5.7 con il suo comgr (`amd_comgr0507.dll`),
 clang/lld 21. Si installa dal pacchetto pubblicato nelle Releases, che elenca origine e licenza di
 ogni file. MIOpen non fa parte del kit: è nel pacchetto
 [miopen-gfx906](https://github.com/2s-2solution/miopen-gfx906).
+
+### rocblas-det: GEMM fp32 ripetibili al bit su gfx906
+
+Una DLL ponte che si mette al posto di `rocblas.dll` (l'originale resta accanto, rinominato). Vieta le
+somme atomiche di Tensile e manda le GEMM fp32 strette e lunghe (i gradienti dei pesi) a un kernel
+split-K deterministico. Gli addestramenti PyTorch diventano ripetibili al bit senza
+`torch.use_deterministic_algorithms`; dove rocBLAS non usava le atomiche quelle forme vanno da 3 a 28 volte
+più veloci, dove le usava la versione ripetibile costa da 10 a 60 µs in più; le GEMM grandi non cambiano.
+Due varianti: rocBLAS 5.7 (La Ruota 2.5) e rocBLAS della ROCm 10.1 (La Ruota 2.15). Sorgenti, costruzione e
+prove in [`rocblas-det/`](rocblas-det/LEGGIMI.md); binari nella release `rocblas-det-2026.12.11`.
 
 ### Come funziona lo shim
 
@@ -84,7 +95,8 @@ ogni file. MIOpen non fa parte del kit: è nel pacchetto
 Il kit è la base di altri componenti 2S, ciascuno nel proprio repository:
 - [zluda-gfx906](https://github.com/2s-2solution/zluda-gfx906): ZLUDA (CUDA su HIP) per gfx906;
 - [miopen-gfx906](https://github.com/2s-2solution/miopen-gfx906): MIOpen corretta per gfx906;
-- [la-ruota](https://github.com/2s-2solution/la-ruota): PyTorch compilato per ROCm su gfx906.
+- [la-ruota](https://github.com/2s-2solution/la-ruota): PyTorch compilato per ROCm su gfx906; GEMM fp32
+  ripetibili con il ponte `rocblas-det`, nella 2.5 e nella 2.15.
 
 ## Hardware e software
 
@@ -227,6 +239,15 @@ coherence audit: 42/42 complete) and documentation (Italian). Third-party binari
 (rocBLAS 5.7 with the corrected gfx906 library, hipRTC 5.7 with its comgr, clang/lld 21) are not
 in git. MIOpen is a separate component (miopen-gfx906).
 
+**rocblas-det — bit-reproducible fp32 GEMM on gfx906:** a drop-in proxy DLL that takes the place of
+`rocblas.dll` (the original stays next to it, renamed). It forbids Tensile's atomic split-K accumulation and
+routes narrow, long fp32 GEMMs (weight gradients) to a deterministic split-K kernel. PyTorch training
+becomes bit-reproducible without `torch.use_deterministic_algorithms`; where rocBLAS did not use atomics
+those shapes run 3 to 28x faster, where it did the reproducible path costs 10-60 µs more; large GEMMs are
+unchanged. Two variants: rocBLAS 5.7 (La Ruota 2.5) and the ROCm 10.1 rocBLAS (La Ruota 2.15). Sources,
+build and tests in [`rocblas-det/`](rocblas-det/LEGGIMI.md); binaries in the `rocblas-det-2026.12.11`
+release.
+
 **Quick install:** download the self-extracting package from the
 **[Releases](https://github.com/2s-2solution/rocm-marconi/releases)** page, check its
 SHA256, extract it anywhere and run `installa.cmd` (installs to `%LOCALAPPDATA%\2S\marconi`,
@@ -248,6 +269,7 @@ the kit via `MARCONI_ROOT`.
 
 **Used by:** [zluda-gfx906](https://github.com/2s-2solution/zluda-gfx906) (ZLUDA),
 [miopen-gfx906](https://github.com/2s-2solution/miopen-gfx906) (MIOpen) and
-[la-ruota](https://github.com/2s-2solution/la-ruota) (PyTorch for ROCm), each in its own repository.
+[la-ruota](https://github.com/2s-2solution/la-ruota) (PyTorch for ROCm, with reproducible fp32 GEMMs
+through the `rocblas-det` proxy in 2.5 and 2.15), each in its own repository.
 
 **License:** MIT. HIP API signatures © Advanced Micro Devices, Inc. (MIT).

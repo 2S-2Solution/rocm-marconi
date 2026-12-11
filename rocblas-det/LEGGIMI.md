@@ -29,7 +29,7 @@ veloci.
 | originale rinominato | `rocblas_ruota57.dll` | `rocblas_ruota101.dll` |
 | runtime HIP usato dal ponte | `amdhip64.dll` | `amdhip64_7.dll` |
 | esportazioni (inoltrate) | 2.071 (2.067) | 4.379 (4.375) |
-| binario della release | `ruota-2.5/rocblas.dll` | `ruota-2.15/rocblas.dll` |
+| allegato della release | `rocblas-det_ruota-2.5.dll` | `rocblas-det_ruota-2.15.dll` |
 | sha256 | `5D8DD189E11BAAB4BE4883468BC7B06D1A909322D9F3388942E2273D1DA134CC` | `19D5FB8EDA7F76898C0B5319A296E05B37599539324A879E08328F83333DFBA2` |
 
 Il ponte usa sempre lo stesso runtime HIP che importa la rocBLAS originale: `genera.py` lo legge dall'originale.
@@ -41,11 +41,11 @@ Con nessun processo Python della Ruota aperto (PowerShell):
 
 ```powershell
 # La Ruota 2.5
-.\installa_ponte.ps1 -Cartella <venv>\Lib\site-packages\torch\lib -Ponte .\ruota-2.5\rocblas.dll -Originale rocblas_ruota57
+.\installa_ponte.ps1 -Cartella <venv>\Lib\site-packages\torch\lib -Ponte .\rocblas-det_ruota-2.5.dll -Originale rocblas_ruota57
 .\ripristina_ponte.ps1 -Cartella <venv>\Lib\site-packages\torch\lib -Originale rocblas_ruota57
 
 # La Ruota 2.15
-.\installa_ponte.ps1 -Cartella <venv>\Lib\site-packages\_rocm_sdk_libraries\bin -Ponte .\ruota-2.15\rocblas.dll -Originale rocblas_ruota101
+.\installa_ponte.ps1 -Cartella <venv>\Lib\site-packages\_rocm_sdk_libraries\bin -Ponte .\rocblas-det_ruota-2.15.dll -Originale rocblas_ruota101
 .\ripristina_ponte.ps1 -Cartella <venv>\Lib\site-packages\_rocm_sdk_libraries\bin -Originale rocblas_ruota101
 ```
 
